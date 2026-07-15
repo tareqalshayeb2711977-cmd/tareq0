@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>رادار المهارات الحياتية | لعبة تفاعلية تدريبية</title>
+<style>
+/* ============================================================
+   1) نظام الألوان والمتغيرات العامة (Design Tokens)
+   ============================================================ */
+:root{
+  --navy-950:#0a1128;
+  --navy-900:#0f1b3c;
+  --navy-800:#152a54;
+  --navy-700:#1c3a6e;
+  --gold-500:#d4af37;
+  --gold-400:#e8c766;
+  --teal-500:#1fb6a8;
+  --teal-400:#3fd6c8;
+  --ink-100:#eef1f8;
+  --ink-300:#c3cbe0;
+  --ink-500:#8b96b8;
+  --danger:#e0554f;
+  --success:#2fbf71;
+  --warn:#e0a83f;
+  --radius-lg:18px;
+  --radius-md:12px;
+  --radius-sm:8px;
+  --shadow-soft:0 10px 30px rgba(5,10,30,.35);
+  --font-display:'Segoe UI',Tahoma,Arial,sans-serif;
+  --font-body:'Segoe UI',Tahoma,Arial,sans-serif;
+  --bg:var(--navy-950);
+  --panel:var(--navy-900);
+  --panel-2:var(--navy-800);
+  --text:var(--ink-100);
+  --text-dim:var(--ink-300);
+  --accent:var(--gold-500);
+  --accent-2:var(--teal-500);
+}
+body.light-mode{
+  --bg:#f4f6fb;
+  --panel:#ffffff;
+  --panel-2:#eef1f8;
+  --text:#152a54;
+  --text-dim:#4a5578;
+  --accent:#b8901f;
+  --accent-2:#0f8f83;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  font-family:var(--font-body);
+  background:radial-gradient(ellipse at top, var(--navy-800) 0%, var(--bg) 60%);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease, color .4s ease;
+}
+body.light-mode{ background:linear-gradient(180deg,#e9edf7 0%, var(--bg) 60%); }
+
+#app{
+  max-width:720px;
+  margin:0 auto;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  padding:16px;
+  position:relative;
+}
+
+.screen{ display:none; flex-direction:column; flex:1; animation:fadeIn .5s ease; }
+.screen.active{ display:flex; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+/* ============================================================
+   2) شريط علوي عام
+   ============================================================ */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 4px 18px;
+}
+.brand{ display:flex; align-items:center; gap:10px; }
+.brand .logo{
+  width:40px; height:40px; border-radius:50%;
+  background:conic-gradient(from 220deg, var(--gold-500), var(--teal-500), var(--gold-500));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; box-shadow:var(--shadow-soft);
+  overflow:hidden;
+}
+.brand h1{ font-size:16px; letter-spacing:.3px; }
+.brand span{ display:block; font-size:11px; color:var(--text-dim); }
+
+.icon-btn{
+  background:var(--panel-2); border:1px solid rgba(255,255,255,.06);
+  color:var(--text); width:38px; height:38px; border-radius:50%;
+  cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center;
+  transition:.2s;
+}
+.icon-btn:hover{ transform:translateY(-2px); border-color:var(--accent); }
+
+/* ============================================================
+   3) شاشة البداية
+   ============================================================ */
+#screen-start{ align-items:center; justify-content:center; text-align:center; gap:22px; }
+.hero-emblem{
+  width:120px; height:120px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, var(--teal-400), var(--navy-700) 70%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:56px; box-shadow:0 0 0 6px rgba(212,175,55,.15), var(--shadow-soft);
+  animation:pulse 3.5s ease-in-out infinite;
+}
+@keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.04);} }
+.hero-title{ font-size:26px; font-weight:800; letter-spacing:.5px; }
+.hero-title .accent{ color:var(--accent); }
+.hero-sub{ color:var(--text-dim); font-size:14.5px; line-height:1.9; max-width:520px; }
+.skill-chip-row{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:560px; }
+.chip{
+  background:var(--panel-2); border:1px solid rgba(255,255,255,.06);
+  padding:6px 12px; border-radius:99px; font-size:12px; color:var(--text-dim);
+}
+
+/* ============================================================
+   4) أزرار
+   ============================================================ */
+.btn{
+  border:none; border-radius:var(--radius-md); cursor:pointer;
+  font-family:inherit; font-weight:700; font-size:15px;
+  padding:14px 26px; transition:.2s; display:inline-flex; align-items:center; gap:8px; justify-content:center;
+}
+.btn-primary{
+  background:linear-gradient(135deg, var(--gold-400), var(--gold-500));
+  color:var(--navy-950); box-shadow:0 8px 20px rgba(212,175,55,.25);
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 12px 26px rgba(212,175,55,.35); }
+.btn-secondary{
+  background:transparent; color:var(--text); border:1.5px solid var(--panel-2);
+}
+.btn-secondary:hover{ border-color:var(--accent-2); color:var(--accent-2); }
+.btn-teal{
+  background:linear-gradient(135deg, var(--teal-400), var(--teal-500)); color:#03211e;
+}
+.btn-wide{ width:100%; }
+.btn:disabled{ opacity:.45; cursor:not-allowed; transform:none !important; }
+
+/* ============================================================
+   5) شاشة التعليمات
+   ============================================================ */
+.panel{
+  background:var(--panel); border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--radius-lg); padding:20px; box-shadow:var(--shadow-soft);
+}
+.section-title{
+  font-size:17px; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:8px;
+}
+.section-title .bar{ width:5px; height:18px; background:var(--accent); border-radius:4px; display:inline-block; }
+.instructions-list{ display:flex; flex-direction:column; gap:12px; margin:14px 0; }
+.instructions-list li{
+  list-style:none; display:flex; gap:12px; align-items:flex-start;
+  background:var(--panel-2); padding:12px 14px; border-radius:var(--radius-md);
+  font-size:13.5px; line-height:1.8; color:var(--text-dim);
+}
+.instructions-list b{ color:var(--text); }
+.instructions-list .num{
+  min-width:26px; height:26px; border-radius:50%; background:var(--navy-700); color:var(--gold-400);
+  display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0;
+}
+body.light-mode .instructions-list .num{ background:var(--accent); color:#fff; }
+
+.footer-actions{ display:flex; gap:10px; margin-top:20px; }
+
+/* ============================================================
+   6) شاشة اختيار الصعوبة
+   ============================================================ */
+.difficulty-grid{ display:flex; flex-direction:column; gap:14px; margin-top:16px; }
+.diff-card{
+  background:var(--panel); border:2px solid transparent; border-radius:var(--radius-lg);
+  padding:18px; cursor:pointer; text-align:right; transition:.2s; box-shadow:var(--shadow-soft);
+}
+.diff-card:hover{ border-color:var(--accent-2); transform:translateY(-2px); }
+.diff-card.selected{ border-color:var(--gold-500); background:var(--panel-2); }
+.diff-card h3{ font-size:16px; margin-bottom:4px; display:flex; justify-content:space-between; }
+.diff-card p{ font-size:12.5px; color:var(--text-dim); line-height:1.7; }
+.diff-badge{ font-size:11px; background:var(--navy-700); color:var(--gold-400); padding:3px 10px; border-radius:99px; }
+body.light-mode .diff-badge{ background:var(--accent); color:#fff; }
+
+/* ============================================================
+   7) شاشة اللعب
+   ============================================================ */
+#screen-game{ gap:14px; }
+.game-hud{ display:flex; flex-direction:column; gap:10px; }
+.hud-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; color:var(--text-dim); }
+.progress-track{ height:8px; background:var(--panel-2); border-radius:99px; overflow:hidden; flex:1; }
+.progress-fill{ height:100%; background:linear-gradient(90deg,var(--teal-500),var(--gold-500)); border-radius:99px; transition:width .4s ease; }
+.hud-stats{ display:flex; gap:8px; flex-wrap:wrap; }
+.stat-pill{
+  background:var(--panel-2); padding:5px 12px; border-radius:99px; font-size:12px; display:flex; gap:6px; align-items:center;
+}
+.timer-pill{ background:var(--navy-700); color:var(--gold-400); font-weight:800; }
+.timer-pill.urgent{ background:var(--danger); color:#fff; animation:shake .4s infinite; }
+@keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-2px);} 75%{transform:translateX(2px);} }
+
+.question-card{
+  background:var(--panel); border-radius:var(--radius-lg); padding:20px;
+  box-shadow:var(--shadow-soft); display:flex; flex-direction:column; gap:14px; flex:1;
+}
+.q-meta{ display:flex; justify-content:space-between; align-items:center; }
+.q-skill-tag{ font-size:11.5px; color:var(--accent-2); font-weight:700; }
+.q-type-tag{ font-size:11px; color:var(--text-dim); background:var(--panel-2); padding:3px 10px; border-radius:99px; }
+.q-text{ font-size:16.5px; font-weight:700; line-height:1.9; }
+.q-scenario{ font-size:13.5px; color:var(--text-dim); line-height:1.9; background:var(--panel-2); padding:12px 14px; border-radius:var(--radius-md); }
+
+.options-list{ display:flex; flex-direction:column; gap:10px; }
+.option-btn{
+  background:var(--panel-2); border:1.5px solid rgba(255,255,255,.06); border-radius:var(--radius-md);
+  padding:13px 16px; text-align:right; cursor:pointer; font-size:14px; color:var(--text);
+  transition:.15s; line-height:1.6;
+}
+.option-btn:hover{ border-color:var(--accent-2); }
+.option-btn.correct{ background:rgba(47,191,113,.18); border-color:var(--success); }
+.option-btn.wrong{ background:rgba(224,85,79,.18); border-color:var(--danger); }
+.option-btn.disabled{ pointer-events:none; opacity:.75; }
+
+.tf-row{ display:flex; gap:12px; }
+.tf-row .option-btn{ flex:1; text-align:center; font-weight:800; }
+
+/* ordering */
+.order-list{ display:flex; flex-direction:column; gap:8px; }
+.order-item{
+  background:var(--panel-2); border:1.5px solid rgba(255,255,255,.06); border-radius:var(--radius-md);
+  padding:11px 14px; display:flex; align-items:center; gap:10px; cursor:grab; font-size:13.5px;
+  user-select:none;
+}
+.order-item.dragging{ opacity:.4; }
+.order-item .handle{ color:var(--text-dim); font-size:16px; }
+.order-item .idx{ min-width:22px; height:22px; border-radius:50%; background:var(--navy-700); color:var(--gold-400); font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:800; }
+body.light-mode .order-item .idx{ background:var(--accent); color:#fff; }
+.order-hint{ font-size:11.5px; color:var(--text-dim); }
+
+/* matching */
+.match-wrap{ display:flex; gap:10px; }
+.match-col{ flex:1; display:flex; flex-direction:column; gap:8px; }
+.match-item{
+  background:var(--panel-2); border:1.5px solid rgba(255,255,255,.06); border-radius:var(--radius-md);
+  padding:11px 10px; text-align:center; font-size:12.8px; cursor:pointer; min-height:52px;
+  display:flex; align-items:center; justify-content:center; line-height:1.5; transition:.15s;
+}
+.match-item.selected{ border-color:var(--gold-500); background:var(--navy-700); }
+.match-item.matched-ok{ border-color:var(--success); background:rgba(47,191,113,.15); pointer-events:none; }
+.match-item.matched-bad{ border-color:var(--danger); background:rgba(224,85,79,.15); }
+
+/* drag and drop into categories */
+.dragdrop-pool{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+.drag-chip{
+  background:var(--navy-700); color:var(--gold-400); padding:8px 13px; border-radius:99px;
+  font-size:12.5px; cursor:grab; border:1.5px solid transparent;
+}
+body.light-mode .drag-chip{ background:var(--accent); color:#fff; }
+.drag-chip.placed{ opacity:.3; pointer-events:none; }
+.dragdrop-bins{ display:flex; gap:10px; }
+.bin{
+  flex:1; min-height:90px; background:var(--panel-2); border:2px dashed rgba(255,255,255,.12);
+  border-radius:var(--radius-md); padding:8px; display:flex; flex-direction:column; gap:6px; align-items:center;
+}
+.bin.over{ border-color:var(--accent-2); }
+.bin .bin-title{ font-size:12px; font-weight:800; color:var(--text-dim); margin-bottom:4px; }
+.bin .bin-chip{ background:var(--navy-800); color:var(--ink-100); font-size:11.5px; padding:5px 10px; border-radius:99px; }
+.bin .bin-chip.wrong{ background:rgba(224,85,79,.3); }
+.bin .bin-chip.right{ background:rgba(47,191,113,.3); }
+
+.tap-hint{ font-size:11px; color:var(--text-dim); text-align:center; }
+
+/* feedback */
+.feedback-box{
+  border-radius:var(--radius-md); padding:14px 16px; font-size:13.5px; line-height:1.85; display:none; gap:8px;
+}
+.feedback-box.show{ display:flex; flex-direction:column; animation:fadeIn .3s ease; }
+.feedback-box.ok{ background:rgba(47,191,113,.14); border:1px solid var(--success); }
+.feedback-box.bad{ background:rgba(224,85,79,.14); border:1px solid var(--danger); }
+.feedback-title{ font-weight:800; display:flex; align-items:center; gap:6px; }
+
+.game-controls{ display:flex; gap:10px; }
+
+/* toast */
+.toast{
+  position:fixed; top:14px; left:50%; transform:translateX(-50%);
+  background:var(--panel); border:1px solid var(--accent); color:var(--text);
+  padding:10px 18px; border-radius:99px; font-size:13px; box-shadow:var(--shadow-soft);
+  z-index:999; opacity:0; pointer-events:none; transition:.3s;
+}
+.toast.show{ opacity:1; transform:translate(-50%,6px); }
+
+/* ============================================================
+   8) شاشة التقرير
+   ============================================================ */
+.report-score{ text-align:center; padding:14px 0 6px; }
+.score-ring{
+  width:150px; height:150px; border-radius:50%; margin:0 auto 12px;
+  display:flex; align-items:center; justify-content:center; position:relative;
+  background:conic-gradient(var(--gold-500) calc(var(--pct)*1%), var(--panel-2) 0);
+}
+.score-ring::before{
+  content:""; position:absolute; inset:10px; border-radius:50%; background:var(--panel);
+}
+.score-ring .val{ position:relative; z-index:1; font-size:30px; font-weight:900; }
+.score-ring .val span{ font-size:13px; display:block; color:var(--text-dim); font-weight:600; }
+.level-badge{
+  display:inline-block; margin-top:6px; padding:6px 18px; border-radius:99px; font-size:13px; font-weight:800;
+  background:linear-gradient(135deg, var(--teal-400), var(--teal-500)); color:#03211e;
+}
+.report-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+.report-stat{ background:var(--panel-2); border-radius:var(--radius-md); padding:12px; text-align:center; }
+.report-stat .n{ font-size:19px; font-weight:800; }
+.report-stat .l{ font-size:11px; color:var(--text-dim); margin-top:2px; }
+
+.skill-bars{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.skill-bar-row{ display:flex; flex-direction:column; gap:4px; }
+.skill-bar-head{ display:flex; justify-content:space-between; font-size:12.5px; }
+.skill-bar-track{ height:8px; background:var(--panel-2); border-radius:99px; overflow:hidden; }
+.skill-bar-fill{ height:100%; border-radius:99px; }
+
+.reco-list{ display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+.reco-item{ background:var(--panel-2); border-radius:var(--radius-md); padding:12px 14px; font-size:13px; line-height:1.8; display:flex; gap:10px; }
+.reco-item .ic{ font-size:18px; }
+
+.leaderboard-list{ display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.lb-row{ display:flex; align-items:center; gap:10px; background:var(--panel-2); padding:9px 12px; border-radius:var(--radius-md); font-size:13px; }
+.lb-rank{ width:22px; height:22px; border-radius:50%; background:var(--navy-700); color:var(--gold-400); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; }
+body.light-mode .lb-rank{ background:var(--accent); color:#fff; }
+.lb-row.me{ border:1.5px solid var(--gold-500); }
+
+.badge-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.badge-item{ background:var(--panel-2); padding:8px 12px; border-radius:99px; font-size:12px; display:flex; gap:6px; align-items:center; }
+
+footer.credit{ text-align:center; font-size:11px; color:var(--text-dim); padding:18px 0 4px; opacity:.75; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo"><img src="data:image/jpeg;base64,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" alt="شعار الدكتور طارق الشايب" style="width:100%;height:100%;border-radius:50%;object-fit:cover;"></div>
+      <div>
+        <h1>رادار المهارات الحياتية</h1>
+        <span>لعبة تدريبية تفاعلية للتنمية الذاتية</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="darkToggle" title="الوضع الليلي / النهاري">🌙</button>
+  </div>
+
+  <!-- ============ شاشة البداية ============ -->
+  <section class="screen active" id="screen-start">
+    <div class="hero-emblem">🎯</div>
+    <div class="hero-title">اختبر <span class="accent">مهاراتك الحياتية</span><br>وطوّر ذاتك بأسلوب تفاعلي</div>
+    <p class="hero-sub">
+      لعبة تدريبية تحاكي مواقف حقيقية من الحياة والعمل، صُممت لتنمية مهارات التواصل والذكاء العاطفي
+      وإدارة الوقت والقرار والقيادة وغيرها، عبر أسئلة متنوعة وتغذية راجعة فورية وتقرير أداء شامل.
+    </p>
+    <div class="skill-chip-row" id="chipRow"></div>
+    <button class="btn btn-primary" id="btnGoInstructions">ابدأ الرحلة 🚀</button>
+  </section>
+
+  <!-- ============ شاشة التعليمات ============ -->
+  <section class="screen" id="screen-instructions">
+    <div class="panel">
+      <div class="section-title"><span class="bar"></span> كيف تلعب؟</div>
+      <ul class="instructions-list">
+        <li><span class="num">1</span><span><b>اختر مستوى الصعوبة</b> المناسب لك، وسيحدد عدد المواقف والوقت المتاح لكل سؤال.</span></li>
+        <li><span class="num">2</span><span>تواجه <b>مواقف واقعية متنوعة</b>: اختيار من متعدد، صح أو خطأ، ترتيب خطوات، مطابقة، سحب وإفلات، وتحديات زمنية.</span></li>
+        <li><span class="num">3</span><span>بعد كل إجابة يظهر لك <b>تفسير علمي</b> يوضح سبب صحة أو خطأ اختيارك.</span></li>
+        <li><span class="num">4</span><span>تكسب <b>نقاطاً وشارات</b> حسب دقة إجاباتك وسرعتك في التحديات الزمنية.</span></li>
+        <li><span class="num">5</span><span>في النهاية تحصل على <b>تقرير أداء شامل</b> يوضح نقاط قوتك والمهارات التي تحتاج تطويراً مع توصيات عملية.</span></li>
+      </ul>
+    </div>
+    <div class="footer-actions">
+      <button class="btn btn-secondary btn-wide" id="btnBackStart">رجوع</button>
+      <button class="btn btn-primary btn-wide" id="btnGoDifficulty">التالي</button>
+    </div>
+  </section>
+
+  <!-- ============ شاشة اختيار الصعوبة ============ -->
+  <section class="screen" id="screen-difficulty">
+    <div class="section-title"><span class="bar"></span> اختر مستوى الصعوبة</div>
+    <div class="difficulty-grid" id="difficultyGrid"></div>
+    <div class="footer-actions">
+      <button class="btn btn-secondary btn-wide" id="btnBackInstructions">رجوع</button>
+      <button class="btn btn-primary btn-wide" id="btnStartGame" disabled>ابدأ اللعبة 🎮</button>
+    </div>
+  </section>
+
+  <!-- ============ شاشة اللعب ============ -->
+  <section class="screen" id="screen-game">
+    <div class="game-hud">
+      <div class="hud-row">
+        <span id="hudProgressLabel">السؤال 1 من 12</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="hud-row hud-stats">
+        <span class="stat-pill">⭐ النقاط: <b id="hudScore">0</b></span>
+        <span class="stat-pill">🔥 سلسلة: <b id="hudStreak">0</b></span>
+        <span class="stat-pill timer-pill" id="hudTimer" style="display:none">⏱ <b id="hudTimerVal">--</b></span>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-meta">
+        <span class="q-skill-tag" id="qSkillTag">مهارة</span>
+        <span class="q-type-tag" id="qTypeTag">نوع السؤال</span>
+      </div>
+      <div class="q-text" id="qText">نص السؤال</div>
+      <div class="q-scenario" id="qScenario" style="display:none"></div>
+      <div id="qBody"></div>
+      <div class="feedback-box" id="feedbackBox">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <div id="feedbackText"></div>
+      </div>
+    </div>
+
+    <div class="game-controls">
+      <button class="btn btn-secondary btn-wide" id="btnCheck" style="display:none">تحقق من الإجابة ✅</button>
+      <button class="btn btn-primary btn-wide" id="btnNext" style="display:none">التالي ◀</button>
+    </div>
+  </section>
+
+  <!-- ============ شاشة التقرير ============ -->
+  <section class="screen" id="screen-report">
+    <div class="panel report-score">
+      <div class="score-ring" id="scoreRing" style="--pct:0"><div class="val" id="scoreVal">0%<span>نسبة النجاح</span></div></div>
+      <div class="level-badge" id="levelBadge">المستوى</div>
+    </div>
+
+    <div class="report-grid">
+      <div class="report-stat"><div class="n" id="statCorrect">0</div><div class="l">إجابات صحيحة</div></div>
+      <div class="report-stat"><div class="n" id="statScore">0</div><div class="l">مجموع النقاط</div></div>
+      <div class="report-stat"><div class="n" id="statStreak">0</div><div class="l">أفضل سلسلة صحيحة</div></div>
+      <div class="report-stat"><div class="n" id="statTime">0</div><div class="l">ثانية متوسط الإجابة</div></div>
+    </div>
+
+    <div class="badge-row" id="badgeRow"></div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="section-title"><span class="bar"></span> أداؤك حسب المهارة</div>
+      <div class="skill-bars" id="skillBars"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="section-title"><span class="bar"></span> توصيات للتطوير</div>
+      <div class="reco-list" id="recoList"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="section-title"><span class="bar"></span> 🏆 لوحة الصدارة (على هذا الجهاز)</div>
+      <div class="leaderboard-list" id="lbList"></div>
+    </div>
+
+    <div class="footer-actions" style="margin-top:16px">
+      <button class="btn btn-secondary btn-wide" id="btnRestart">إعادة اللعب 🔄</button>
+      <button class="btn btn-primary btn-wide" id="btnHome">الشاشة الرئيسية 🏠</button>
+    </div>
+  </section>
+
+  <footer class="credit">رادار المهارات الحياتية — أداة تدريبية تفاعلية لدعم برامج التنمية الذاتية والمهارات الحياتية</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   ملف بيانات الأسئلة — SKILLS GAME QUESTION DATA
+   ================================================================
+   يمكن فصل هذا الكائن (SKILLS و QUESTIONS) في ملف خارجي questions.js
+   وربطه بالصفحة عبر وسم سكريبت خارجي (src="questions.js") بدلاً من
+   تضمينه هنا، بشرط أن يظل معرَّفاً كمتغيرات عامة (window scope)
+   بنفس الأسماء: SKILLS و QUESTIONS.
+
+   لإضافة سؤال جديد: أضف كائناً جديداً لمصفوفة QUESTIONS يتبع نفس
+   البنية الموضحة أدناه حسب نوع السؤال (type).
+   الأنواع المتاحة: mcq | truefalse | order | match | dragdrop | scenario
+   الصعوبة (difficulty): easy | medium | hard
+   ================================================================ */
+
+const SKILLS = {
+  comm:   { name:"التواصل الفعال",      color:"#3fd6c8" },
+  eq:     { name:"الذكاء العاطفي",       color:"#e8c766" },
+  time:   { name:"إدارة الوقت",          color:"#7aa7ff" },
+  solve:  { name:"حل المشكلات",          color:"#ff9f6e" },
+  critic: { name:"التفكير النقدي",       color:"#c792ea" },
+  create: { name:"التفكير الإبداعي",     color:"#f77fbe" },
+  decide: { name:"اتخاذ القرار",         color:"#6ee7b7" },
+  team:   { name:"العمل الجماعي",        color:"#60c6ff" },
+  lead:   { name:"القيادة",              color:"#d4af37" },
+  adapt:  { name:"التكيف مع التغيير",    color:"#8bd450" },
+  stress: { name:"إدارة الضغوط",         color:"#ff8080" },
+  conf:   { name:"الثقة بالنفس",         color:"#ffd166" },
+  resil:  { name:"المرونة النفسية",      color:"#4fd1c5" },
+  goals:  { name:"تحديد الأهداف",        color:"#f4a261" },
+  plan:   { name:"التخطيط الشخصي",       color:"#89c2ff" },
+  motiv:  { name:"التحفيز الذاتي",       color:"#ffb703" },
+  respons:{ name:"تحمل المسؤولية",       color:"#e76f51" },
+  prior:  { name:"إدارة الأولويات",      color:"#9d8df1" },
+};
+
+const QUESTIONS = [
+// ---------- التواصل الفعال ----------
+{ id:"comm1", skill:"comm", type:"mcq", difficulty:"easy",
+  question:"زميلك يتحدث معك عن مشكلة تواجهه في العمل. ما أفضل استجابة تعكس الاستماع الفعّال؟",
+  options:[
+    "مقاطعته لتقديم حل سريع فوراً",
+    "الإصغاء الكامل ثم إعادة صياغة ما قاله للتأكد من الفهم",
+    "الانشغال بهاتفك مع الاستماع الجزئي",
+    "تغيير الموضوع لتخفيف التوتر عنه"
+  ], correctIndex:1,
+  explanation:"الاستماع الفعّال يقوم على الإصغاء الكامل وإعادة الصياغة (Paraphrasing) للتأكد من فهم المشاعر والمحتوى قبل تقديم أي رأي أو حل." },
+
+{ id:"comm2", skill:"comm", type:"truefalse", difficulty:"easy",
+  question:"لغة الجسد والنبرة الصوتية قد تنقل رسالة مخالفة تماماً للكلمات المنطوقة.",
+  answer:true,
+  explanation:"في التواصل غير اللفظي، يمكن أن تتعارض الإشارات الجسدية والنبرة مع الكلام، وغالباً ما يميل المستمع لتصديق لغة الجسد أكثر من الكلمات." },
+
+{ id:"comm3", skill:"comm", type:"scenario", difficulty:"medium",
+  question:"يرسل لك مديرك رسالة نصية قصيرة وجافة بعد اجتماع متوتر. ما التصرف الأنسب؟",
+  scenario:"لا تعرف نبرة الرسالة الحقيقية، وقد تكون بريئة تماماً أو تحمل انزعاجاً.",
+  options:[
+    "الافتراض الفوري أنه غاضب منك والرد بدفاعية",
+    "تجاهل الرسالة تماماً",
+    "طلب توضيح مباشر ومهذب أو حديث قصير وجهاً لوجه",
+    "نشر شكواك لزملائك في العمل"
+  ], correctIndex:2,
+  explanation:"النصوص المكتوبة تفتقر لنبرة الصوت وتعبيرات الوجه، لذا فإن طلب توضيح مباشر ومهذب يمنع سوء الفهم وتصعيد التوتر دون داعٍ." },
+
+{ id:"comm4", skill:"comm", type:"match", difficulty:"medium",
+  question:"طابق كل نمط تواصل بوصفه الصحيح:",
+  pairs:[
+    { left:"التواصل العدواني", right:"فرض الرأي دون احترام مشاعر الآخر" },
+    { left:"التواصل السلبي", right:"تجنب التعبير عن الاحتياجات خوفاً من الرفض" },
+    { left:"التواصل الحازم", right:"التعبير الواضح عن الرأي مع احترام الطرف الآخر" }
+  ],
+  explanation:"النمط الحازم (Assertive) هو الأصح تربوياً، لأنه يوازن بين وضوح التعبير عن الاحتياجات واحترام الطرف الآخر، بخلاف العدوانية أو السلبية." },
+
+// ---------- الذكاء العاطفي ----------
+{ id:"eq1", skill:"eq", type:"mcq", difficulty:"easy",
+  question:"شعرت بغضب شديد بعد تعليق أحد الزملاء. ما الخطوة الأولى في الإدارة الذكية لهذا الشعور؟",
+  options:[
+    "الرد فوراً بنفس الحدة",
+    "التوقف والتنفس قليلاً قبل أي رد فعل",
+    "كتم الغضب ونسيانه دون معالجته",
+    "الشكوى فوراً للإدارة العليا"
+  ], correctIndex:1,
+  explanation:"الوعي الذاتي وتنظيم الانفعال (Self-Regulation) يبدأ بوقفة قصيرة تمنح العقل فرصة لتهدئة الاستجابة الفسيولوجية قبل الرد." },
+
+{ id:"eq2", skill:"eq", type:"truefalse", difficulty:"easy",
+  question:"التعاطف يعني الموافقة دائماً على رأي الطرف الآخر.",
+  answer:false,
+  explanation:"التعاطف هو فهم مشاعر الآخر ووجهة نظره دون بالضرورة الموافقة عليها؛ يمكنك أن تتفهم شعور شخص وتختلف معه في الرأي في آنٍ واحد." },
+
+{ id:"eq3", skill:"eq", type:"order", difficulty:"hard", timed:true, timeLimit:60,
+  question:"رتّب خطوات نموذج إدارة الانفعال الذكي بالترتيب الصحيح:",
+  items:[
+    "ملاحظة الشعور والاعتراف به",
+    "تحديد المسبب الحقيقي للانفعال",
+    "اختيار استجابة مناسبة بدلاً من رد الفعل التلقائي",
+    "التعبير عن الشعور بأسلوب حازم وهادئ"
+  ],
+  explanation:"الذكاء العاطفي يبدأ بالوعي بالمشاعر، ثم تحديد سببها، ثم اختيار استجابة واعية بدلاً من الانفعال التلقائي، وأخيراً التعبير عنها بأسلوب صحي." },
+
+{ id:"eq4", skill:"eq", type:"scenario", difficulty:"medium",
+  question:"لاحظت أن أحد أفراد فريقك حزين وصامت رغم أن أداءه لم يتأثر بعد. كخبير في الذكاء العاطفي، ماذا تفعل؟",
+  scenario:"لا تعرف سبب حزنه بعد، والموقف قد يكون شخصياً أو متعلقاً بالعمل.",
+  options:[
+    "تجاهل الأمر لأن أداءه لم يتأثر",
+    "سؤاله علناً أمام الفريق عن سبب حزنه",
+    "التحدث معه على انفراد بأسلوب داعم دون إلحاح",
+    "إخبار باقي الفريق بملاحظتك عنه"
+  ], correctIndex:2,
+  explanation:"إظهار الوعي الاجتماعي (Social Awareness) يتطلب التحدث بخصوصية وبأسلوب داعم غير متطفل، مما يبني الثقة ويفتح المجال للمساعدة دون إحراج." },
+
+// ---------- إدارة الوقت ----------
+{ id:"time1", skill:"time", type:"mcq", difficulty:"easy",
+  question:"أي مما يلي مثال على 'سارق وقت' شائع في بيئة العمل؟",
+  options:["تخصيص وقت محدد للبريد الإلكتروني", "الاجتماعات غير المجدولة وغير الضرورية", "استخدام قوائم المهام اليومية", "تحديد أولويات واضحة صباحاً"],
+  correctIndex:1,
+  explanation:"الاجتماعات العشوائية غير المخطط لها من أكثر 'سارقي الوقت' شيوعاً لأنها تقطع التركيز دون قيمة مضافة واضحة." },
+
+{ id:"time2", skill:"time", type:"truefalse", difficulty:"medium",
+  question:"العمل المتعدد المهام (Multitasking) في نفس اللحظة يرفع الإنتاجية بشكل عام.",
+  answer:false,
+  explanation:"تشير أبحاث علم النفس المعرفي إلى أن تبديل الانتباه بين مهام متعددة يقلل الكفاءة ويزيد الأخطاء، والأفضل هو التركيز على مهمة واحدة (Deep Work)." },
+
+{ id:"time3", skill:"time", type:"dragdrop", difficulty:"medium", timed:true, timeLimit:45,
+  question:"صنّف الأنشطة التالية حسب مصفوفة إدارة الوقت (عاجل / غير عاجل):",
+  categories:["عاجل ومهم", "غير عاجل لكنه مهم"],
+  items:[
+    { text:"إطفاء أزمة عاجلة مع عميل", category:0 },
+    { text:"التخطيط الاستراتيجي طويل المدى", category:1 },
+    { text:"تسليم تقرير موعده اليوم", category:0 },
+    { text:"تطوير المهارات الشخصية والتعلم", category:1 }
+  ],
+  explanation:"مصفوفة أيزنهاور تساعد على التمييز بين ما هو عاجل (يتطلب تدخلاً فورياً) وما هو مهم استراتيجياً وإن لم يكن عاجلاً، وغالباً ما يُهمَل هذا الأخير رغم أثره الكبير." },
+
+{ id:"time4", skill:"time", type:"scenario", difficulty:"hard",
+  question:"لديك 3 مهام في نفس اليوم: اجتماع مهم، تسليم تقرير، ورد على رسائل بريدية متراكمة. كيف تبدأ يومك بفعالية؟",
+  scenario:"وقتك محدود ولا يمكن إنجاز الجميع بنفس الجودة دفعة واحدة.",
+  options:[
+    "الرد على كل الرسائل أولاً لأنها الأسرع",
+    "البدء بالمهمة الأعلى قيمة وتأثيراً (التقرير أو الاجتماع) ثم الرسائل لاحقاً",
+    "تأجيل كل شيء لليوم التالي",
+    "محاولة إنجاز الثلاثة في وقت واحد"
+  ], correctIndex:1,
+  explanation:"مبدأ 'أكل الضفدع أولاً' يوصي بالبدء بالمهمة الأعلى قيمة وتأثيراً حين تكون الطاقة الذهنية في ذروتها، وترك المهام الروتينية كالبريد لوقت لاحق." },
+
+// ---------- حل المشكلات ----------
+{ id:"solve1", skill:"solve", type:"mcq", difficulty:"easy",
+  question:"ما الخطوة الأولى الصحيحة في منهجية حل المشكلات؟",
+  options:["اقتراح الحل مباشرة", "تحديد المشكلة وفهم أبعادها بدقة", "تنفيذ أول فكرة تخطر بالبال", "لوم الأطراف المسؤولة"],
+  correctIndex:1,
+  explanation:"تعريف المشكلة بدقة (Problem Definition) هو الأساس؛ الحلول السريعة دون فهم عميق غالباً ما تعالج الأعراض لا الجذور." },
+
+{ id:"solve2", skill:"solve", type:"truefalse", difficulty:"easy",
+  question:"تحليل السبب الجذري (Root Cause Analysis) يهدف لمعالجة الأعراض الظاهرة للمشكلة.",
+  answer:false,
+  explanation:"يهدف تحليل السبب الجذري إلى الوصول للسبب الحقيقي العميق وراء المشكلة، وليس فقط الأعراض السطحية الظاهرة." },
+
+{ id:"solve3", skill:"solve", type:"order", difficulty:"medium",
+  question:"رتّب مراحل حل المشكلات بالتسلسل المنطقي الصحيح:",
+  items:["تحديد المشكلة بدقة", "جمع المعلومات وتحليل الأسباب", "توليد بدائل للحلول", "اختيار الحل الأنسب وتنفيذه ومتابعته"],
+  explanation:"المنهجية العلمية لحل المشكلات تسير من التشخيص الدقيق، لجمع البيانات وتحليلها، ثم توليد البدائل، وأخيراً التنفيذ والمتابعة." },
+
+{ id:"solve4", skill:"solve", type:"scenario", difficulty:"hard", timed:true, timeLimit:50,
+  question:"تكرر نفس الخطأ التشغيلي في فريقك 3 مرات خلال شهر رغم تنبيه الموظفين. كخبير حل مشكلات، ما نهجك؟",
+  scenario:"التنبيه الشفهي المتكرر لم يحل المشكلة.",
+  options:[
+    "معاقبة آخر موظف ارتكب الخطأ فقط",
+    "تحليل السبب الجذري للنظام أو الإجراء الذي يسمح بتكرار الخطأ",
+    "تجاهل الأمر لأنه ليس بذلك السوء",
+    "تغيير الفريق بالكامل"
+  ], correctIndex:1,
+  explanation:"تكرار نفس الخطأ رغم التنبيه غالباً يشير لمشكلة نظامية أو إجرائية وليس فردية، لذا فإن تحليل السبب الجذري في العملية نفسها أكثر فعالية من العقاب الفردي." },
+
+// ---------- التفكير النقدي ----------
+{ id:"critic1", skill:"critic", type:"mcq", difficulty:"medium",
+  question:"وصلتك معلومة مثيرة عبر مجموعة واتساب تدّعي خبراً عاجلاً. ما السلوك النقدي الصحيح؟",
+  options:["إعادة نشرها فوراً لأنها مهمة", "التحقق من المصدر ومصداقيته قبل التصديق أو النشر", "تصديقها لأن كثيرين شاركوها", "تجاهلها دون تفكير"],
+  correctIndex:1,
+  explanation:"التفكير النقدي يقتضي التحقق من المصدر والدليل قبل قبول أي معلومة أو نشرها، خصوصاً مع انتشار المعلومات المضللة." },
+
+{ id:"critic2", skill:"critic", type:"truefalse", difficulty:"medium",
+  question:"الانحياز التأكيدي (Confirmation Bias) يعني ميل الشخص للبحث عن معلومات تؤكد معتقداته المسبقة فقط.",
+  answer:true,
+  explanation:"الانحياز التأكيدي هو ميل معرفي شائع يجعل الشخص ينتقي المعلومات التي تدعم رأيه ويتجاهل ما يخالفه، وهو عائق رئيسي أمام التفكير النقدي السليم." },
+
+{ id:"critic3", skill:"critic", type:"match", difficulty:"hard",
+  question:"طابق كل مغالطة منطقية بمثالها:",
+  pairs:[
+    { left:"مغالطة السلطة", right:"'هذا صحيح لأن شخصاً مشهوراً قاله'" },
+    { left:"التعميم المتسرع", right:"'قابلت شخصين سيئين من تلك المدينة، إذن كل أهلها سيئون'" },
+    { left:"الرجل القش", right:"تشويه رأي الخصم لتسهيل مهاجمته" }
+  ],
+  explanation:"التعرف على المغالطات المنطقية الشائعة (السلطة، التعميم المتسرع، تشويه الحجة) يقوّي مهارة التفكير النقدي في تقييم الحجج والنقاشات." },
+
+// ---------- التفكير الإبداعي ----------
+{ id:"create1", skill:"create", type:"mcq", difficulty:"easy",
+  question:"أي من التالي يمثل أفضل بيئة لتحفيز التفكير الإبداعي في فريق العمل؟",
+  options:["انتقاد كل فكرة جديدة فور طرحها", "بيئة آمنة نفسياً تسمح بطرح الأفكار دون خوف من السخرية", "الالتزام الصارم بطريقة واحدة فقط لأداء العمل", "منع النقاش الجماعي"],
+  correctIndex:1,
+  explanation:"الأمان النفسي (Psychological Safety) شرط أساسي للإبداع؛ الأفراد يطرحون أفكاراً غير تقليدية فقط حين لا يخشون النقد اللاذع أو السخرية." },
+
+{ id:"create2", skill:"create", type:"truefalse", difficulty:"easy",
+  question:"العصف الذهني الفعّال يقوم على انتقاد الأفكار فور طرحها لتصفية الجيد من السيء.",
+  answer:false,
+  explanation:"من أهم قواعد العصف الذهني تأجيل النقد (Deferred Judgment) في المرحلة الأولى لتشجيع أكبر قدر من الأفكار، ثم يأتي التقييم لاحقاً." },
+
+{ id:"create3", skill:"create", type:"scenario", difficulty:"medium",
+  question:"طُلب منك تقديم حل مبتكر لمشكلة انخفاض تفاعل الموظفين في الاجتماعات. ما أفضل بداية؟",
+  scenario:"الحلول التقليدية (تذكير، تعميم) لم تعد فعّالة.",
+  options:[
+    "تكرار نفس الحلول التقليدية بصيغة مختلفة",
+    "استخدام تقنية 'ماذا لو' لاستكشاف أفكار غير مألوفة قبل تقييمها",
+    "إلغاء الاجتماعات نهائياً دون بديل",
+    "الانتظار حتى تُحل المشكلة من تلقاء نفسها"
+  ], correctIndex:1,
+  explanation:"تقنيات مثل 'ماذا لو' (What If) و'التفكير العكسي' تساعد على كسر الأنماط الذهنية المعتادة وتوليد حلول أصيلة قبل الانتقال لمرحلة التقييم والتطبيق." },
+
+// ---------- اتخاذ القرار ----------
+{ id:"decide1", skill:"decide", type:"mcq", difficulty:"medium",
+  question:"عُرضت عليك فرصتا عمل متقاربتان في المزايا. ما الأداة الأنسب لاتخاذ قرار موضوعي؟",
+  options:["اختيار الأقرب جغرافياً فقط دون تحليل", "مصفوفة قرار تقارن المعايير المهمة بالنسبة لك ووزنها", "القرعة العشوائية", "استشارة أول شخص تقابله"],
+  correctIndex:1,
+  explanation:"مصفوفة اتخاذ القرار (Decision Matrix) تتيح تقييم الخيارات بناءً على معايير موزونة (الراتب، النمو، بيئة العمل...) بدلاً من الانطباع اللحظي." },
+
+{ id:"decide2", skill:"decide", type:"truefalse", difficulty:"medium",
+  question:"اتخاذ القرار تحت الضغط الزمني يعني بالضرورة اتخاذ قرار متسرع وغير مدروس.",
+  answer:false,
+  explanation:"يمكن اتخاذ قرارات سريعة وفعالة تحت الضغط باستخدام أطر مبسطة (مثل تحديد أهم 2-3 معايير حرجة بسرعة)، دون أن يعني ذلك بالضرورة التسرع غير المدروس." },
+
+{ id:"decide3", skill:"decide", type:"order", difficulty:"hard", timed:true, timeLimit:55,
+  question:"رتّب خطوات اتخاذ قرار رشيد:",
+  items:["تحديد الهدف من القرار بوضوح", "جمع البدائل الممكنة والمعلومات المتاحة", "تقييم البدائل حسب معايير واضحة", "الاختيار والتنفيذ ثم مراجعة النتيجة"],
+  explanation:"النموذج الرشيد لاتخاذ القرار يبدأ بتوضيح الهدف، ثم جمع البدائل والمعلومات، ثم التقييم المقارن، وأخيراً التنفيذ مع مراجعة لاحقة للنتائج." },
+
+// ---------- العمل الجماعي ----------
+{ id:"team1", skill:"team", type:"mcq", difficulty:"easy",
+  question:"أحد أعضاء الفريق لا يلتزم بالمواعيد النهائية المتفق عليها بشكل متكرر. كعضو فريق فعّال، ما الأنسب؟",
+  options:["تجاهل الأمر تماماً", "التحدث معه بصراحة وحزم لفهم السبب وإيجاد حل مشترك", "الشكوى عنه للجميع دون التحدث معه أولاً", "إنجاز عمله بدلاً منه بصمت دائماً"],
+  correctIndex:1,
+  explanation:"العمل الجماعي الفعّال يتطلب التواصل الحازم والمباشر مع الزميل لفهم أسباب التأخر ووضع حل مشترك، بدلاً من التجاهل أو التصعيد غير البنّاء." },
+
+{ id:"team2", skill:"team", type:"truefalse", difficulty:"easy",
+  question:"الفريق عالي الأداء يعني بالضرورة غياب أي خلاف بين الأعضاء.",
+  answer:false,
+  explanation:"الفرق عالية الأداء تشهد خلافات صحية حول الأفكار (Constructive Conflict)، لكنها تديرها باحترام وتحوّلها لقرارات أفضل، بدلاً من قمع الاختلاف تماماً." },
+
+{ id:"team3", skill:"team", type:"match", difficulty:"medium",
+  question:"طابق كل دور من أدوار بيلبن (Belbin) للفريق بوصفه:",
+  pairs:[
+    { left:"المنسّق", right:"يوضح الأهداف ويوزع المهام ويحفّز القرار الجماعي" },
+    { left:"المبدع", right:"يطرح أفكاراً وحلولاً غير تقليدية" },
+    { left:"المنفّذ", right:"يحوّل الأفكار إلى خطط عملية قابلة للتطبيق" }
+  ],
+  explanation:"تحديد أدوار الفريق (مثل نموذج بيلبن) يساعد على توزيع المهام بما يتناسب مع نقاط قوة كل عضو، مما يرفع كفاءة العمل الجماعي." },
+
+// ---------- القيادة ----------
+{ id:"lead1", skill:"lead", type:"mcq", difficulty:"medium",
+  question:"أحد أفراد فريقك يواجه صعوبة في مهمة جديدة لكنه متحمس ومتحفز. ما أسلوب القيادة الموقفية الأنسب؟",
+  options:["التوجيه المباشر الصارم دون شرح", "التدريب والتوجيه مع شرح الأسباب وبناء المهارة تدريجياً", "التفويض الكامل دون أي متابعة", "تجاهله حتى يتعلم بنفسه"],
+  correctIndex:1,
+  explanation:"وفق نظرية القيادة الموقفية (Situational Leadership)، الموظف المتحمس لكن قليل الخبرة يحتاج أسلوب 'التدريب/البيع' (Coaching) الذي يجمع بين التوجيه وشرح المنطق." },
+
+{ id:"lead2", skill:"lead", type:"truefalse", difficulty:"easy",
+  question:"القيادة الفعّالة تعني بالضرورة شغل منصب إداري رسمي.",
+  answer:false,
+  explanation:"القيادة سلوك وتأثير إيجابي يمكن أن يمارسه أي فرد في الفريق بغض النظر عن منصبه الرسمي، وهي مختلفة عن الإدارة كموقع وظيفي." },
+
+{ id:"lead3", skill:"lead", type:"scenario", difficulty:"hard",
+  question:"يمر فريقك بمرحلة تغيير كبير ومقاومة داخلية للتغيير. كقائد، ما أول خطوة استراتيجية؟",
+  scenario:"القلق منتشر بين الأعضاء وسط غموض حول المستقبل.",
+  options:[
+    "فرض التغيير دون تفسير أو حوار",
+    "توضيح الرؤية وأسباب التغيير بشفافية وإشراك الفريق في الحوار",
+    "تجاهل مخاوف الفريق تماماً",
+    "تأجيل التغيير إلى أجل غير مسمى"
+  ], correctIndex:1,
+  explanation:"القيادة الفعّالة في مراحل التغيير تبدأ بتوضيح 'لماذا' التغيير بشفافية، وإشراك الفريق في الحوار لتقليل المقاومة وبناء الالتزام الجماعي." },
+
+// ---------- التكيف مع التغيير ----------
+{ id:"adapt1", skill:"adapt", type:"mcq", difficulty:"easy",
+  question:"تم تغيير نظام العمل فجأة في مؤسستك. ما الاستجابة الأكثر تكيفاً؟",
+  options:["رفض التغيير والتمسك بالطريقة القديمة", "التركيز على فهم أسباب التغيير والتعلم السريع للنظام الجديد", "الاستقالة الفورية", "الشكوى المستمرة دون محاولة التكيف"],
+  correctIndex:1,
+  explanation:"المرونة في التكيف (Adaptability) تعني الانفتاح على فهم أسباب التغيير والاستثمار في تعلم المهارات الجديدة بدلاً من المقاومة السلبية." },
+
+{ id:"adapt2", skill:"adapt", type:"truefalse", difficulty:"medium",
+  question:"الأشخاص ذوو المرونة العالية للتغيير غالباً يمتلكون عقلية نمو (Growth Mindset) بدلاً من عقلية ثابتة.",
+  answer:true,
+  explanation:"عقلية النمو تؤمن بأن القدرات قابلة للتطوير عبر الجهد والتعلم، مما يجعل صاحبها أكثر انفتاحاً وتكيفاً مع المواقف والتغييرات الجديدة." },
+
+{ id:"adapt3", skill:"adapt", type:"dragdrop", difficulty:"medium",
+  question:"صنّف السلوكيات التالية إلى (تكيف صحي) أو (مقاومة غير صحية) للتغيير:",
+  categories:["تكيف صحي", "مقاومة غير صحية"],
+  items:[
+    { text:"طرح أسئلة لفهم أسباب التغيير", category:0 },
+    { text:"نشر الشائعات السلبية عن التغيير", category:1 },
+    { text:"تجربة الأداة الجديدة بذهنية منفتحة", category:0 },
+    { text:"رفض استخدام النظام الجديد كلياً", category:1 }
+  ],
+  explanation:"التكيف الصحي يتضمن الفضول والانفتاح على التجربة، بينما المقاومة غير الصحية تظهر في الرفض التام أو نشر السلبية دون محاولة فهم أو تجربة." },
+
+// ---------- إدارة الضغوط ----------
+{ id:"stress1", skill:"stress", type:"mcq", difficulty:"easy",
+  question:"تشعر بضغط شديد قبل موعد تسليم مهم. أي استراتيجية علمية تساعد على تهدئة الجهاز العصبي فوراً؟",
+  options:["التنفس العميق البطيء لعدة دقائق", "شرب كميات كبيرة من الكافيين", "تجاهل الشعور تماماً والاستمرار دون توقف", "الانعزال الكامل عن الجميع لأيام"],
+  correctIndex:0,
+  explanation:"التنفس العميق البطيء ينشّط الجهاز العصبي نظير الودي (Parasympathetic) الذي يهدئ استجابة الجسم للضغط بسرعة، وهو أسلوب مدعوم علمياً." },
+
+{ id:"stress2", skill:"stress", type:"truefalse", difficulty:"medium",
+  question:"كل أنواع الضغط (Stress) ضارة ويجب تجنبها تماماً.",
+  answer:false,
+  explanation:"هناك تمييز بين الضغط الإيجابي (Eustress) الذي يحفّز الأداء ضمن حدود معقولة، والضغط السلبي المزمن (Distress) الذي يضر بالصحة النفسية والجسدية." },
+
+{ id:"stress3", skill:"stress", type:"scenario", difficulty:"hard", timed:true, timeLimit:50,
+  question:"تراكمت عليك مهام كثيرة هذا الأسبوع وبدأت تشعر بالإرهاق. ما أفضل استجابة لإدارة الضغط على المدى المتوسط؟",
+  scenario:"الإرهاق مستمر منذ أيام وليس موقفاً عابراً.",
+  options:[
+    "الاستمرار بنفس الوتيرة دون توقف حتى الانهيار",
+    "إعادة تقييم الأولويات، تفويض ما يمكن تفويضه، وأخذ فترات راحة قصيرة منتظمة",
+    "إلغاء جميع المهام فجأة دون تنسيق",
+    "كتمان الإرهاق تماماً عن المدير والزملاء"
+  ], correctIndex:1,
+  explanation:"إدارة الضغط المستدامة تتطلب إعادة ترتيب الأولويات، والتفويض الذكي، وأخذ فترات راحة منتظمة تمنع الإرهاق النفسي (Burnout) بدلاً من كتمانه أو تجاهله." },
+
+// ---------- الثقة بالنفس ----------
+{ id:"conf1", skill:"conf", type:"mcq", difficulty:"easy",
+  question:"طُلب منك تقديم عرض أمام جمهور كبير لأول مرة وتشعر بالتوتر. ما الأنسب لبناء الثقة؟",
+  options:["إلغاء العرض لتجنب التوتر نهائياً", "التحضير الجيد والتدرب مسبقاً على المحتوى", "الاعتماد فقط على الحظ دون تحضير", "مقارنة نفسك سلباً بمتحدثين آخرين"],
+  correctIndex:1,
+  explanation:"الثقة بالنفس الحقيقية تُبنى غالباً على الكفاءة (Competence)، والتحضير الجيد والتدرب يقلّلان التوتر ويرفعان الأداء الفعلي، لا مجرد الشعور المؤقت بالتحفيز." },
+
+{ id:"conf2", skill:"conf", type:"truefalse", difficulty:"easy",
+  question:"الثقة بالنفس تعني عدم الشعور بالخوف أو التوتر إطلاقاً.",
+  answer:false,
+  explanation:"الثقة بالنفس لا تعني غياب الخوف أو التوتر، بل القدرة على التصرف بفعالية والمضي قدماً رغم وجود هذه المشاعر." },
+
+{ id:"conf3", skill:"conf", type:"order", difficulty:"medium",
+  question:"رتّب خطوات بناء الثقة بالنفس تدريجياً في مهارة جديدة:",
+  items:["البدء بخطوات صغيرة قابلة للتحقيق", "تحقيق نجاحات صغيرة متكررة", "توثيق الإنجازات ومراجعتها", "تحمّل تحديات أكبر تدريجياً"],
+  explanation:"الثقة بالنفس تُبنى تدريجياً عبر دائرة النجاح المتصاعد: خطوات صغيرة، فنجاحات متكررة، فتوثيق واعٍ للإنجاز، ثم الانتقال لتحديات أكبر بثقة مكتسبة." },
+
+// ---------- المرونة النفسية ----------
+{ id:"resil1", skill:"resil", type:"mcq", difficulty:"medium",
+  question:"واجهت فشلاً كبيراً في مشروع مهم. ما السلوك الذي يعكس مرونة نفسية عالية؟",
+  options:["الاستسلام التام وعدم المحاولة مجدداً", "تحليل أسباب الفشل بموضوعية والتعلم منه للمحاولة القادمة", "إنكار حدوث الفشل تماماً", "لوم الآخرين فقط دون أي تحليل ذاتي"],
+  correctIndex:1,
+  explanation:"المرونة النفسية (Resilience) تعني القدرة على التعافي من الشدائد عبر التعلم الموضوعي من التجربة بدلاً من الاستسلام أو الإنكار أو إلقاء اللوم الكامل على الخارج." },
+
+{ id:"resil2", skill:"resil", type:"truefalse", difficulty:"easy",
+  question:"المرونة النفسية سمة فطرية ثابتة لا يمكن تنميتها بالتدريب.",
+  answer:false,
+  explanation:"تشير الأبحاث النفسية إلى أن المرونة النفسية مهارة قابلة للتطور عبر التدريب والممارسة، مثل بناء شبكة دعم اجتماعي، وتطوير مهارات حل المشكلات وتنظيم الانفعال." },
+
+{ id:"resil3", skill:"resil", type:"scenario", difficulty:"hard",
+  question:"فقدت وظيفة كنت تعتز بها بسبب إعادة هيكلة الشركة. بعد فترة حزن طبيعية، ما الخطوة الأكثر دلالة على المرونة النفسية؟",
+  scenario:"الموقف صعب لكنه خارج عن إرادتك الشخصية بالكامل.",
+  options:[
+    "الاستمرار في الحزن دون أي فعل لأشهر طويلة",
+    "إعادة تقييم المهارات والفرص والبدء بخطة عملية للمرحلة القادمة",
+    "لوم النفس بشكل مفرط ومستمر",
+    "قطع التواصل مع كل شبكة العلاقات المهنية"
+  ], correctIndex:1,
+  explanation:"المرونة النفسية لا تلغي الحزن الطبيعي، لكنها تظهر في القدرة على إعادة التقييم البنّاء والانتقال لخطة عملية للمستقبل بدلاً من الجمود في الأزمة." },
+
+// ---------- تحديد الأهداف ----------
+{ id:"goals1", skill:"goals", type:"mcq", difficulty:"easy",
+  question:"أي صياغة للهدف تتوافق مع معيار SMART؟",
+  options:["'أريد أن أتحسن في عملي'", "'سأنهي دورة تدريبية معتمدة في التفاوض خلال 3 أشهر'", "'ربما أفعل شيئاً مفيداً هذا العام'", "'سأصبح ناجحاً يوماً ما'"],
+  correctIndex:1,
+  explanation:"الهدف الجيد وفق SMART يكون محدداً وقابلاً للقياس وواقعياً ومرتبطاً بزمن محدد، وهو ما يتوفر في صياغة 'دورة معتمدة في 3 أشهر' بخلاف الصياغات العامة الغامضة." },
+
+{ id:"goals2", skill:"goals", type:"truefalse", difficulty:"easy",
+  question:"الأهداف الغامضة وغير المحددة زمنياً أسهل تحقيقاً من الأهداف الواضحة والمحددة.",
+  answer:false,
+  explanation:"الأهداف الغامضة تفتقر لمعيار واضح للنجاح وتوقيت محدد، مما يجعل تحقيقها ومتابعتها أصعب من الأهداف المحددة والقابلة للقياس." },
+
+{ id:"goals3", skill:"goals", type:"match", difficulty:"medium",
+  question:"طابق كل حرف من SMART بمعناه:",
+  pairs:[
+    { left:"S – محدد", right:"هدف واضح المعالم وليس عاماً" },
+    { left:"M – قابل للقياس", right:"يمكن تتبع التقدم فيه بأرقام أو مؤشرات" },
+    { left:"T – محدد زمنياً", right:"له موعد نهائي واضح للتحقيق" }
+  ],
+  explanation:"نموذج SMART (محدد، قابل للقياس، قابل للتحقيق، ذو صلة، محدد زمنياً) هو الإطار الأشهر عالمياً لصياغة أهداف فعالة وقابلة للمتابعة." },
+
+// ---------- التخطيط الشخصي ----------
+{ id:"plan1", skill:"plan", type:"mcq", difficulty:"medium",
+  question:"ما الفرق الجوهري بين 'الهدف' و'الخطة الشخصية'؟",
+  options:["لا فرق بينهما إطلاقاً", "الهدف هو الوجهة، والخطة هي الخطوات العملية للوصول إليها", "الخطة أهم من الهدف دائماً", "الهدف يُصاغ بعد الخطة دائماً"],
+  correctIndex:1,
+  explanation:"الهدف يحدد 'ماذا تريد أن تحقق'، بينما الخطة الشخصية توضح 'كيف' ستصل إلى ذلك عبر خطوات وموارد وجدول زمني محدد." },
+
+{ id:"plan2", skill:"plan", type:"truefalse", difficulty:"easy",
+  question:"التخطيط الشخصي الجيد يشمل خططاً بديلة (Plan B) لمواجهة العقبات المحتملة.",
+  answer:true,
+  explanation:"التخطيط الواقعي يأخذ بعين الاعتبار احتمال ظهور عقبات، لذا يتضمن بدائل احتياطية تزيد فرص الاستمرار نحو الهدف رغم التحديات." },
+
+{ id:"plan3", skill:"plan", type:"order", difficulty:"medium",
+  question:"رتّب خطوات بناء خطة شخصية فعّالة:",
+  items:["تحديد الهدف النهائي بوضوح", "تقسيم الهدف إلى مراحل ومهام صغيرة", "تحديد الموارد والوقت اللازم لكل مرحلة", "المتابعة الدورية وتعديل الخطة عند الحاجة"],
+  explanation:"بناء الخطة الشخصية يبدأ من تحديد الهدف، ثم تجزئته لمهام قابلة للتنفيذ، ثم تخصيص الموارد والوقت، وأخيراً المتابعة المستمرة والتعديل حسب الظروف." },
+
+// ---------- التحفيز الذاتي ----------
+{ id:"motiv1", skill:"motiv", type:"mcq", difficulty:"easy",
+  question:"أي نوع من الدافعية يرتبط بأعلى مستويات الالتزام طويل المدى وفق الأبحاث النفسية؟",
+  options:["الدافعية الخارجية (المكافآت المادية فقط)", "الدافعية الداخلية (الشغف والمعنى الشخصي)", "الخوف من العقاب فقط", "الضغط الاجتماعي فقط"],
+  correctIndex:1,
+  explanation:"تشير نظرية تقرير المصير (Self-Determination Theory) إلى أن الدافعية الداخلية النابعة من الشغف والمعنى الشخصي ترتبط بالتزام أعمق واستدامة أطول من الدوافع الخارجية البحتة." },
+
+{ id:"motiv2", skill:"motiv", type:"truefalse", difficulty:"medium",
+  question:"المكافآت المادية الخارجية يمكن أحياناً أن تقلل من الدافعية الداخلية لأداء مهمة كانت ممتعة أصلاً.",
+  answer:true,
+  explanation:"هذه الظاهرة تُعرف بـ 'تأثير التقويض' (Overjustification Effect)، حيث قد تحوّل المكافآت الخارجية المفرطة نشاطاً ممتعاً بذاته إلى مجرد وسيلة لكسب المكافأة." },
+
+{ id:"motiv3", skill:"motiv", type:"scenario", difficulty:"hard",
+  question:"تشعر بفتور في الحماس تجاه هدف طويل المدى بدأته بحماس كبير قبل أشهر. ما الأنسب لاستعادة التحفيز الذاتي؟",
+  scenario:"الهدف لا يزال مهماً بالنسبة لك لكن الحماس اليومي تراجع.",
+  options:[
+    "التخلي عن الهدف فوراً لأن الحماس زال",
+    "إعادة ربط الهدف بمعناه الشخصي العميق وتقسيمه لإنجازات صغيرة قريبة",
+    "الانتظار السلبي حتى يعود الحماس من تلقاء نفسه",
+    "مقارنة تقدمك بشخص آخر باستمرار لتحفيز نفسك سلباً"
+  ], correctIndex:1,
+  explanation:"استعادة التحفيز الداخلي تتطلب إعادة الاتصال بـ'لماذا' الهدف الشخصي العميق، وتقسيمه لإنجازات صغيرة ملموسة تمنح شعوراً متجدداً بالتقدم." },
+
+// ---------- تحمل المسؤولية ----------
+{ id:"respons1", skill:"respons", type:"mcq", difficulty:"easy",
+  question:"ارتكبت خطأً أثّر على مشروع الفريق. ما السلوك الذي يعكس تحمل المسؤولية؟",
+  options:["إنكار الخطأ ولوم الظروف الخارجية", "الاعتراف بالخطأ بشفافية واقتراح حل لتصحيحه", "الصمت التام على أمل ألا يلاحظ أحد", "لوم زميل آخر لتجنب المساءلة"],
+  correctIndex:1,
+  explanation:"تحمل المسؤولية (Accountability) يعني الاعتراف الصريح بالخطأ دون تبرير مفرط، مع التركيز على حل عملي لتصحيح الأثر، وهو ما يبني الثقة المهنية." },
+
+{ id:"respons2", skill:"respons", type:"truefalse", difficulty:"easy",
+  question:"تحمل المسؤولية يعني جلد الذات المفرط عند الخطأ.",
+  answer:false,
+  explanation:"تحمل المسؤولية هو اعتراف موضوعي وبنّاء بالخطأ مع التركيز على التصحيح والتعلم، وليس جلد الذات المفرط الذي يعيق التطور ويستنزف الطاقة النفسية." },
+
+{ id:"respons3", skill:"respons", type:"dragdrop", difficulty:"medium",
+  question:"صنّف المواقف التالية إلى (تحمل مسؤولية) أو (تهرّب من المسؤولية):",
+  categories:["تحمل مسؤولية", "تهرّب من المسؤولية"],
+  items:[
+    { text:"'أنا المسؤول عن هذا التأخير وسأصححه'", category:0 },
+    { text:"'الظروف هي السبب، لا علاقة لي بالأمر'", category:1 },
+    { text:"طلب المساعدة عند الشعور بالعجز عن إنجاز مهمة", category:0 },
+    { text:"إلقاء اللوم على الفريق بأكمله دون تحديد دقيق", category:1 }
+  ],
+  explanation:"تحمل المسؤولية يظهر في الاعتراف الصريح والمبادرة للتصحيح أو طلب الدعم، بينما التهرب يظهر في إلقاء اللوم على الظروف أو الآخرين دون مراجعة الذات." },
+
+// ---------- إدارة الأولويات ----------
+{ id:"prior1", skill:"prior", type:"mcq", difficulty:"medium",
+  question:"لديك خمس مهام متزاحمة اليوم. ما المعيار الأهم لترتيب الأولويات؟",
+  options:["ترتيب المهام حسب سهولتها فقط", "ترتيبها حسب تأثيرها على الأهداف الكبرى وإلحاحها الزمني", "إنجاز أول مهمة وصلتك بغض النظر عن أهميتها", "تأجيل جميع المهام الصعبة دائماً"],
+  correctIndex:1,
+  explanation:"إدارة الأولويات الفعّالة تعتمد على معيارين رئيسيين: مدى تأثير المهمة على الأهداف الأساسية، ومدى إلحاحها الزمني، وليس فقط سهولة التنفيذ." },
+
+{ id:"prior2", skill:"prior", type:"truefalse", difficulty:"easy",
+  question:"كل مهمة عاجلة هي بالضرورة مهمة مهمة أيضاً.",
+  answer:false,
+  explanation:"ليست كل المهام العاجلة مهمة استراتيجياً؛ فبعض المقاطعات العاجلة (كمكالمة عابرة) قد لا تحمل قيمة حقيقية مقارنة بمهام مهمة غير عاجلة." },
+
+{ id:"prior3", skill:"prior", type:"order", difficulty:"hard", timed:true, timeLimit:45,
+  question:"رتّب هذه المهام بحسب الأولوية الصحيحة (من الأعلى للأقل أولوية) ليوم عمل نموذجي:",
+  items:["تسليم تقرير موعده نهاية اليوم لعميل رئيسي", "الرد على رسالة داخلية غير عاجلة", "حضور اجتماع تخطيط استراتيجي مجدول مسبقاً", "تنظيم ملفات قديمة غير مستعجلة"],
+  explanation:"الأولوية القصوى تكون للمهام العاجلة والمهمة معاً (تسليم عاجل لعميل)، تليها المهمة غير العاجلة (التخطيط الاستراتيجي)، ثم العاجلة الأقل أهمية، وأخيراً غير العاجلة وغير المهمة." },
+];
+
+/* ================================================================
+   نهاية ملف بيانات الأسئلة
+   ================================================================ */
+
+/* ============================================================
+   إعدادات الصعوبة
+   ============================================================ */
+const DIFFICULTY_CONFIG = {
+  easy:   { label:"سهل", desc:"12 موقفاً تدريبياً — وقت مريح لكل تحدٍ زمني، مثالي للبداية والتعرف على أسلوب اللعبة.", count:12, timeMultiplier:1.4 },
+  medium: { label:"متوسط", desc:"18 موقفاً تدريبياً — توازن بين التحدي والوقت، مناسب لمعظم المتدربين.", count:18, timeMultiplier:1.0 },
+  hard:   { label:"صعب", desc:"24 موقفاً تدريبياً — تحدٍ شامل بجميع المهارات ووقت أضيق للتحديات الزمنية.", count:24, timeMultiplier:0.75 },
+};
+
+/* ============================================================
+   حالة اللعبة (Game State)
+   ============================================================ */
+let state = {
+  difficulty:null,
+  questions:[],
+  currentIndex:0,
+  score:0,
+  streak:0,
+  bestStreak:0,
+  correctCount:0,
+  answerTimes:[],
+  skillStats:{}, // skill -> {correct, total}
+  timerInterval:null,
+  timeLeft:0,
+  answered:false,
+  questionStartTs:0,
+  selectedOrderIdx:null,
+  matchState:{ leftSel:null, matched:0, pairs:[] },
+  dragState:{ placed:{} },
+};
+
+/* ============================================================
+   أدوات مساعدة عامة
+   ============================================================ */
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return document.querySelectorAll(sel); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function showScreen(id){ $all(".screen").forEach(s=>s.classList.remove("active")); $("#"+id).classList.add("active"); window.scrollTo(0,0); }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+
+/* صوت بسيط عبر WebAudio دون ملفات خارجية */
+let audioCtx=null;
+function beep(freq=440, dur=0.12, type='sine', vol=0.05){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type=type; osc.frequency.value=freq;
+    gain.gain.value=vol;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    osc.stop(audioCtx.currentTime+dur);
+  }catch(e){ /* الصوت اختياري، تجاهل أي خطأ صامتاً */ }
+}
+function soundCorrect(){ beep(720,0.1,'sine',0.06); setTimeout(()=>beep(980,0.14,'sine',0.06),90); }
+function soundWrong(){ beep(180,0.22,'sawtooth',0.05); }
+function soundClick(){ beep(500,0.05,'square',0.03); }
+function soundBadge(){ beep(600,0.1,'sine',0.05); setTimeout(()=>beep(900,0.1,'sine',0.05),100); setTimeout(()=>beep(1200,0.16,'sine',0.05),200); }
+
+/* ============================================================
+   الوضع الليلي/النهاري
+   ============================================================ */
+function initDarkMode(){
+  const saved = localStorage.getItem('lsg_theme');
+  if(saved==='light'){ document.body.classList.add('light-mode'); $("#darkToggle").textContent='☀️'; }
+}
+$("#darkToggle").addEventListener('click', ()=>{
+  document.body.classList.toggle('light-mode');
+  const isLight = document.body.classList.contains('light-mode');
+  $("#darkToggle").textContent = isLight ? '☀️' : '🌙';
+  localStorage.setItem('lsg_theme', isLight?'light':'dark');
+  soundClick();
+});
+
+/* ============================================================
+   شاشة البداية: عرض شرائح المهارات
+   ============================================================ */
+function renderChips(){
+  const row = $("#chipRow");
+  row.innerHTML='';
+  Object.values(SKILLS).slice(0,8).forEach(s=>{
+    const c=document.createElement('span'); c.className='chip'; c.textContent=s.name; row.appendChild(c);
+  });
+  const more=document.createElement('span'); more.className='chip'; more.textContent=`+${Object.keys(SKILLS).length-8} مهارات أخرى`; row.appendChild(more);
+}
+renderChips();
+
+/* ============================================================
+   التنقل بين الشاشات
+   ============================================================ */
+$("#btnGoInstructions").addEventListener('click', ()=>{ soundClick(); showScreen('screen-instructions'); });
+$("#btnBackStart").addEventListener('click', ()=>{ soundClick(); showScreen('screen-start'); });
+$("#btnGoDifficulty").addEventListener('click', ()=>{ soundClick(); showScreen('screen-difficulty'); });
+$("#btnBackInstructions").addEventListener('click', ()=>{ soundClick(); showScreen('screen-instructions'); });
+$("#btnHome").addEventListener('click', ()=>{ soundClick(); showScreen('screen-start'); });
+
+/* ============================================================
+   شاشة اختيار الصعوبة
+   ============================================================ */
+function renderDifficultyScreen(){
+  const grid = $("#difficultyGrid");
+  grid.innerHTML='';
+  Object.entries(DIFFICULTY_CONFIG).forEach(([key,cfg])=>{
+    const card=document.createElement('div');
+    card.className='diff-card';
+    card.dataset.key=key;
+    card.innerHTML=`<h3>${cfg.label} <span class="diff-badge">${cfg.count} سؤالاً</span></h3><p>${cfg.desc}</p>`;
+    card.addEventListener('click', ()=>{
+      $all('.diff-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.difficulty=key;
+      $("#btnStartGame").disabled=false;
+      soundClick();
+    });
+    grid.appendChild(card);
+  });
+}
+renderDifficultyScreen();
+
+$("#btnStartGame").addEventListener('click', ()=>{ soundClick(); startGame(); });
+
+/* ============================================================
+   بدء اللعبة: اختيار الأسئلة
+   ============================================================ */
+function startGame(){
+  const cfg = DIFFICULTY_CONFIG[state.difficulty];
+  // اختيار عدد متوازن من الأسئلة عبر المهارات المختلفة
+  const bySkill = {};
+  QUESTIONS.forEach(q=>{ (bySkill[q.skill]=bySkill[q.skill]||[]).push(q); });
+  let pool=[];
+  Object.values(bySkill).forEach(arr=>{ pool.push(...shuffle(arr).slice(0,2)); });
+  pool = shuffle(pool);
+  state.questions = pool.slice(0, Math.min(cfg.count, pool.length));
+  state.currentIndex=0; state.score=0; state.streak=0; state.bestStreak=0;
+  state.correctCount=0; state.answerTimes=[]; state.skillStats={};
+  Object.keys(SKILLS).forEach(k=>state.skillStats[k]={correct:0,total:0});
+
+  showScreen('screen-game');
+  renderQuestion();
+}
+
+/* ============================================================
+   عرض سؤال
+   ============================================================ */
+function renderQuestion(){
+  clearInterval(state.timerInterval);
+  state.answered=false;
+  state.selectedOrderIdx=null;
+  state.matchState={leftSel:null, matched:0, pairs:[]};
+  state.dragState={placed:{}};
+
+  const q = state.questions[state.currentIndex];
+  const total = state.questions.length;
+  $("#hudProgressLabel").textContent = `السؤال ${state.currentIndex+1} من ${total}`;
+  $("#progressFill").style.width = `${(state.currentIndex/total)*100}%`;
+  $("#hudScore").textContent = state.score;
+  $("#hudStreak").textContent = state.streak;
+
+  $("#qSkillTag").textContent = "🧩 " + SKILLS[q.skill].name;
+  const typeLabels={ mcq:"اختيار من متعدد", truefalse:"صح أم خطأ", order:"ترتيب خطوات", match:"مطابقة", dragdrop:"سحب وإفلات", scenario:"موقف تطبيقي" };
+  $("#qTypeTag").textContent = typeLabels[q.type]||q.type;
+  $("#qText").textContent = q.question;
+
+  const scenarioBox = $("#qScenario");
+  if(q.scenario){ scenarioBox.style.display='block'; scenarioBox.textContent = "🗒️ " + q.scenario; }
+  else { scenarioBox.style.display='none'; }
+
+  $("#feedbackBox").className='feedback-box';
+  $("#btnCheck").style.display='none';
+  $("#btnNext").style.display='none';
+
+  const body = $("#qBody");
+  body.innerHTML='';
+
+  if(q.type==='mcq' || q.type==='scenario'){ renderMCQ(q, body); }
+  else if(q.type==='truefalse'){ renderTrueFalse(q, body); }
+  else if(q.type==='order'){ renderOrder(q, body); }
+  else if(q.type==='match'){ renderMatch(q, body); }
+  else if(q.type==='dragdrop'){ renderDragDrop(q, body); }
+
+  // مؤقت التحدي الزمني
+  const timerPill = $("#hudTimer");
+  if(q.timed){
+    const cfg=DIFFICULTY_CONFIG[state.difficulty];
+    state.timeLeft = Math.round(q.timeLimit * cfg.timeMultiplier);
+    timerPill.style.display='flex';
+    timerPill.classList.remove('urgent');
+    $("#hudTimerVal").textContent = state.timeLeft;
+    state.timerInterval = setInterval(()=>{
+      state.timeLeft--;
+      $("#hudTimerVal").textContent = Math.max(state.timeLeft,0);
+      if(state.timeLeft<=10) timerPill.classList.add('urgent');
+      if(state.timeLeft<=0){
+        clearInterval(state.timerInterval);
+        if(!state.answered) forceTimeoutAnswer(q);
+      }
+    },1000);
+  } else {
+    timerPill.style.display='none';
+  }
+
+  state.questionStartTs = Date.now();
+}
+
+function forceTimeoutAnswer(q){
+  state.answered=true;
+  soundWrong();
+  showFeedback(false, q, "⏰ انتهى الوقت! " + q.explanation);
+  markSkillStat(q.skill,false);
+  disableAllInputs();
+  $("#btnNext").style.display='inline-flex';
+}
+
+function disableAllInputs(){
+  $all('.option-btn').forEach(b=>b.classList.add('disabled'));
+  $all('.match-item').forEach(b=>b.style.pointerEvents='none');
+  $all('.drag-chip').forEach(b=>b.setAttribute('draggable','false'));
+  $("#btnCheck").style.display='none';
+}
+
+function recordAnswerTime(){
+  const t = (Date.now()-state.questionStartTs)/1000;
+  state.answerTimes.push(t);
+}
+
+function markSkillStat(skill, correct){
+  state.skillStats[skill].total++;
+  if(correct) state.skillStats[skill].correct++;
+}
+
+/* ---------- MCQ / Scenario ---------- */
+function renderMCQ(q, body){
+  const list=document.createElement('div'); list.className='options-list';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button'); btn.className='option-btn'; btn.textContent=opt;
+    btn.addEventListener('click', ()=>{
+      if(state.answered) return;
+      state.answered=true; clearInterval(state.timerInterval);
+      recordAnswerTime();
+      const correct = i===q.correctIndex;
+      $all('.option-btn').forEach((b,j)=>{
+        b.classList.add('disabled');
+        if(j===q.correctIndex) b.classList.add('correct');
+        if(j===i && !correct) b.classList.add('wrong');
+      });
+      handleResult(correct,q);
+    });
+    list.appendChild(btn);
+  });
+  body.appendChild(list);
+}
+
+/* ---------- True/False ---------- */
+function renderTrueFalse(q, body){
+  const row=document.createElement('div'); row.className='tf-row';
+  [["صحيح ✅",true],["خطأ ❌",false]].forEach(([label,val])=>{
+    const btn=document.createElement('button'); btn.className='option-btn'; btn.textContent=label;
+    btn.addEventListener('click', ()=>{
+      if(state.answered) return;
+      state.answered=true; clearInterval(state.timerInterval);
+      recordAnswerTime();
+      const correct = val===q.answer;
+      $all('.tf-row .option-btn').forEach(b=>b.classList.add('disabled'));
+      btn.classList.add(correct?'correct':'wrong');
+      if(!correct){
+        $all('.tf-row .option-btn').forEach((b,idx)=>{
+          const isTrueBtn = idx===0;
+          if(isTrueBtn===q.answer) b.classList.add('correct');
+        });
+      }
+      handleResult(correct,q);
+    });
+    row.appendChild(btn);
+  });
+  body.appendChild(row);
+}
+
+/* ---------- Order ---------- */
+function renderOrder(q, body){
+  const correctOrder = [...q.items];
+  const shuffled = shuffle(q.items.map((t,i)=>({t,orig:i})));
+  const list=document.createElement('div'); list.className='order-list';
+  list.id='orderList';
+
+  shuffled.forEach((item)=>{
+    const li=document.createElement('div');
+    li.className='order-item'; li.draggable=true; li.dataset.orig=item.orig;
+    li.innerHTML=`<span class="handle">⠿</span><span class="idx">-</span><span>${item.t}</span>`;
+    li.addEventListener('dragstart', ()=>li.classList.add('dragging'));
+    li.addEventListener('dragend', ()=>{ li.classList.remove('dragging'); updateOrderIndices(); });
+    // دعم اللمس: نقر على عنصرين لتبديل مواقعهما (بديل للسحب على الجوال)
+    li.addEventListener('click', ()=>{
+      if(state.answered) return;
+      if(state.selectedOrderIdx===null){
+        state.selectedOrderIdx=li; li.style.borderColor='var(--gold-500)';
+      } else if(state.selectedOrderIdx===li){
+        li.style.borderColor=''; state.selectedOrderIdx=null;
+      } else {
+        const a=state.selectedOrderIdx, b=li;
+        const aNext=a.nextSibling;
+        list.insertBefore(a, b);
+        if(aNext) list.insertBefore(b, aNext); else list.appendChild(b);
+        a.style.borderColor=''; state.selectedOrderIdx=null;
+        updateOrderIndices();
+      }
+    });
+    list.appendChild(li);
+  });
+
+  list.addEventListener('dragover', e=>{
+    e.preventDefault();
+    const dragging=list.querySelector('.dragging');
+    const after=getDragAfterElement(list, e.clientY);
+    if(!dragging) return;
+    if(after==null) list.appendChild(dragging); else list.insertBefore(dragging, after);
+  });
+
+  body.appendChild(list);
+  const hint=document.createElement('div'); hint.className='order-hint';
+  hint.textContent='💡 اسحب العناصر لإعادة ترتيبها، أو انقر على عنصرين لتبديل مكانهما (مناسب للجوال).';
+  body.appendChild(hint);
+  updateOrderIndices();
+
+  const checkBtn=$("#btnCheck"); checkBtn.style.display='inline-flex';
+  checkBtn.onclick=()=>{
+    if(state.answered) return;
+    state.answered=true; clearInterval(state.timerInterval);
+    recordAnswerTime();
+    const currentOrder=[...list.children].map(li=>parseInt(li.dataset.orig));
+    const correct = currentOrder.every((v,i)=>v===i);
+    [...list.children].forEach((li,i)=>{
+      li.style.pointerEvents='none';
+      li.classList.toggle('option-btn', false);
+      if(parseInt(li.dataset.orig)===i) li.style.borderColor='var(--success)';
+      else li.style.borderColor='var(--danger)';
+    });
+    checkBtn.style.display='none';
+    handleResult(correct,q);
+  };
+}
+function updateOrderIndices(){
+  $all('#orderList .order-item').forEach((li,i)=>{ li.querySelector('.idx').textContent=i+1; });
+}
+function getDragAfterElement(container, y){
+  const els=[...container.querySelectorAll('.order-item:not(.dragging)')];
+  return els.reduce((closest, child)=>{
+    const box=child.getBoundingClientRect();
+    const offset=y-box.top-box.height/2;
+    if(offset<0 && offset>closest.offset) return {offset, element:child};
+    return closest;
+  }, {offset:-Infinity}).element;
+}
+
+/* ---------- Match ---------- */
+function renderMatch(q, body){
+  const leftItems = q.pairs.map((p,i)=>({text:p.left, idx:i}));
+  const rightItems = shuffle(q.pairs.map((p,i)=>({text:p.right, idx:i})));
+  state.matchState.pairs = q.pairs;
+
+  const wrap=document.createElement('div'); wrap.className='match-wrap';
+  const colL=document.createElement('div'); colL.className='match-col';
+  const colR=document.createElement('div'); colR.className='match-col';
+
+  leftItems.forEach(item=>{
+    const el=document.createElement('div'); el.className='match-item'; el.textContent=item.text; el.dataset.idx=item.idx; el.dataset.side='L';
+    el.addEventListener('click', ()=>onMatchClick(el,q));
+    colL.appendChild(el);
+  });
+  rightItems.forEach(item=>{
+    const el=document.createElement('div'); el.className='match-item'; el.textContent=item.text; el.dataset.idx=item.idx; el.dataset.side='R';
+    el.addEventListener('click', ()=>onMatchClick(el,q));
+    colR.appendChild(el);
+  });
+
+  wrap.appendChild(colL); wrap.appendChild(colR);
+  body.appendChild(wrap);
+  const hint=document.createElement('div'); hint.className='tap-hint'; hint.style.marginTop='8px';
+  hint.textContent='💡 اضغط على عنصر من اليمين ثم العنصر المطابق له من اليسار.';
+  body.appendChild(hint);
+}
+function onMatchClick(el, q){
+  if(state.answered || el.classList.contains('matched-ok')) return;
+  if(state.matchState.leftSel===null){
+    state.matchState.leftSel=el; el.classList.add('selected');
+    return;
+  }
+  if(state.matchState.leftSel===el){ el.classList.remove('selected'); state.matchState.leftSel=null; return; }
+  const a=state.matchState.leftSel, b=el;
+  if(a.dataset.side===b.dataset.side){
+    a.classList.remove('selected'); state.matchState.leftSel=b; b.classList.add('selected'); return;
+  }
+  const isCorrect = a.dataset.idx===b.dataset.idx;
+  a.classList.remove('selected');
+  if(isCorrect){
+    a.classList.add('matched-ok'); b.classList.add('matched-ok');
+    soundClick();
+    state.matchState.matched++;
+  } else {
+    a.classList.add('matched-bad'); b.classList.add('matched-bad');
+    setTimeout(()=>{ a.classList.remove('matched-bad'); b.classList.remove('matched-bad'); },500);
+  }
+  state.matchState.leftSel=null;
+  if(state.matchState.matched===state.matchState.pairs.length){
+    state.answered=true; clearInterval(state.timerInterval);
+    recordAnswerTime();
+    handleResult(true,q);
+  }
+}
+
+/* ---------- Drag & Drop into categories ---------- */
+function renderDragDrop(q, body){
+  const pool=document.createElement('div'); pool.className='dragdrop-pool';
+  const shuffledItems = shuffle(q.items.map((it,i)=>({...it, idx:i})));
+  shuffledItems.forEach(item=>{
+    const chip=document.createElement('span'); chip.className='drag-chip'; chip.textContent=item.text;
+    chip.draggable=true; chip.dataset.idx=item.idx; chip.dataset.correctCat=item.category;
+    chip.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', item.idx); });
+    // بديل للجوال: نقر على العنصر ثم نقر على الفئة
+    chip.addEventListener('click', ()=>{
+      if(state.answered || chip.classList.contains('placed')) return;
+      $all('.drag-chip').forEach(c=>c.style.outline='');
+      chip.style.outline='2px solid var(--gold-500)';
+      state.dragState.selectedChip=chip;
+    });
+    pool.appendChild(chip);
+  });
+  body.appendChild(pool);
+
+  const bins=document.createElement('div'); bins.className='dragdrop-bins';
+  q.categories.forEach((catName, catIdx)=>{
+    const bin=document.createElement('div'); bin.className='bin'; bin.dataset.cat=catIdx;
+    bin.innerHTML=`<div class="bin-title">${catName}</div>`;
+    bin.addEventListener('dragover', e=>{ e.preventDefault(); bin.classList.add('over'); });
+    bin.addEventListener('dragleave', ()=>bin.classList.remove('over'));
+    bin.addEventListener('drop', e=>{
+      e.preventDefault(); bin.classList.remove('over');
+      const idx=e.dataTransfer.getData('text/plain');
+      placeChipInBin(idx, catIdx, bin, q);
+    });
+    bin.addEventListener('click', ()=>{
+      if(state.dragState.selectedChip && !state.answered){
+        placeChipInBin(state.dragState.selectedChip.dataset.idx, catIdx, bin, q);
+        state.dragState.selectedChip.style.outline='';
+        state.dragState.selectedChip=null;
+      }
+    });
+    bins.appendChild(bin);
+  });
+  body.appendChild(bins);
+  const hint=document.createElement('div'); hint.className='tap-hint'; hint.style.marginTop='8px';
+  hint.textContent='💡 اسحب كل عنصر إلى الفئة المناسبة، أو انقر على العنصر ثم انقر على الفئة (للجوال).';
+  body.appendChild(hint);
+
+  const checkBtn=$("#btnCheck"); checkBtn.style.display='inline-flex';
+  checkBtn.onclick=()=>{
+    if(state.answered) return;
+    const placed = state.dragState.placed;
+    const totalItems = q.items.length;
+    if(Object.keys(placed).length < totalItems){ toast('صنّف جميع العناصر أولاً 🧩'); return; }
+    state.answered=true; clearInterval(state.timerInterval);
+    recordAnswerTime();
+    let allCorrect=true;
+    Object.entries(placed).forEach(([idx,cat])=>{
+      const chipEl = $all('.bin-chip').length; // noop
+    });
+    // تقييم كل عنصر
+    $all('.bin').forEach(bin=>{
+      const catIdx=parseInt(bin.dataset.cat);
+      [...bin.querySelectorAll('.bin-chip')].forEach(chip=>{
+        const correctCat=parseInt(chip.dataset.correctCat);
+        if(correctCat===catIdx) chip.classList.add('right'); else { chip.classList.add('wrong'); allCorrect=false; }
+      });
+    });
+    checkBtn.style.display='none';
+    handleResult(allCorrect,q);
+  };
+}
+function placeChipInBin(idx, catIdx, bin, q){
+  const originalChip = document.querySelector(`.drag-chip[data-idx="${idx}"]`);
+  if(!originalChip || originalChip.classList.contains('placed')) return;
+  originalChip.classList.add('placed');
+  state.dragState.placed[idx]=catIdx;
+  const item = q.items[idx];
+  const bc=document.createElement('span'); bc.className='bin-chip'; bc.textContent=item.text;
+  bc.dataset.correctCat=item.category;
+  bin.appendChild(bc);
+  soundClick();
+}
+
+/* ============================================================
+   معالجة النتيجة والتغذية الراجعة
+   ============================================================ */
+function handleResult(correct, q){
+  markSkillStat(q.skill, correct);
+  if(correct){
+    state.correctCount++;
+    state.streak++;
+    state.bestStreak=Math.max(state.bestStreak, state.streak);
+    let pts = q.difficulty==='hard'?15:q.difficulty==='medium'?10:7;
+    if(q.timed) pts += Math.max(0, Math.round(state.timeLeft/3));
+    if(state.streak>=3) pts += 5;
+    state.score += pts;
+    soundCorrect();
+    showFeedback(true, q, q.explanation, pts);
+  } else {
+    state.streak=0;
+    soundWrong();
+    showFeedback(false, q, q.explanation);
+  }
+  disableAllInputs();
+  $("#hudScore").textContent=state.score;
+  $("#hudStreak").textContent=state.streak;
+  $("#btnNext").style.display='inline-flex';
+}
+
+function showFeedback(correct, q, text, pts){
+  const box=$("#feedbackBox");
+  box.className='feedback-box show ' + (correct?'ok':'bad');
+  $("#feedbackTitle").innerHTML = correct
+    ? `✅ إجابة صحيحة${pts?` (+${pts} نقطة)`:''}`
+    : `❌ إجابة غير دقيقة`;
+  $("#feedbackText").textContent = text;
+}
+
+$("#btnNext").addEventListener('click', ()=>{
+  soundClick();
+  state.currentIndex++;
+  if(state.currentIndex >= state.questions.length){ endGame(); }
+  else { renderQuestion(); }
+});
+
+/* ============================================================
+   نهاية اللعبة والتقرير
+   ============================================================ */
+function endGame(){
+  clearInterval(state.timerInterval);
+  $("#progressFill").style.width='100%';
+  const total = state.questions.length;
+  const pct = Math.round((state.correctCount/total)*100);
+
+  let levelInfo;
+  if(pct>=85) levelInfo={label:"🏆 خبير المهارات الحياتية", color:"var(--success)"};
+  else if(pct>=70) levelInfo={label:"🌟 متمكن وواثق", color:"var(--teal-500)"};
+  else if(pct>=50) levelInfo={label:"🌱 متوازن وفي تقدم", color:"var(--warn)"};
+  else levelInfo={label:"🔰 بداية الرحلة", color:"var(--danger)"};
+
+  $("#scoreRing").style.setProperty('--pct', pct);
+  $("#scoreVal").innerHTML = `${pct}%<span>نسبة النجاح</span>`;
+  $("#levelBadge").textContent = levelInfo.label;
+
+  $("#statCorrect").textContent = `${state.correctCount}/${total}`;
+  $("#statScore").textContent = state.score;
+  $("#statStreak").textContent = state.bestStreak;
+  const avgTime = state.answerTimes.length ? (state.answerTimes.reduce((a,b)=>a+b,0)/state.answerTimes.length) : 0;
+  $("#statTime").textContent = avgTime.toFixed(1);
+
+  renderBadges(pct);
+  renderSkillBars();
+  renderRecommendations(pct);
+  saveAndRenderLeaderboard(pct);
+
+  showScreen('screen-report');
+}
+
+function renderBadges(pct){
+  const row=$("#badgeRow"); row.innerHTML='';
+  const badges=[];
+  if(pct>=85) badges.push("🏅 إنجاز استثنائي");
+  if(state.bestStreak>=5) badges.push("🔥 سلسلة إجابات متقنة");
+  if(state.difficulty==='hard') badges.push("💪 تحدي المستوى الصعب");
+  const avgTime = state.answerTimes.length ? (state.answerTimes.reduce((a,b)=>a+b,0)/state.answerTimes.length) : 99;
+  if(avgTime<8) badges.push("⚡ سرعة بديهة");
+  if(badges.length===0) badges.push("🌱 خطوة أولى في رحلة التطوير");
+  badges.forEach(b=>{
+    const el=document.createElement('span'); el.className='badge-item'; el.textContent=b; row.appendChild(el);
+  });
+  if(pct>=70) soundBadge();
+}
+
+function renderSkillBars(){
+  const wrap=$("#skillBars"); wrap.innerHTML='';
+  const entries = Object.entries(state.skillStats).filter(([,v])=>v.total>0);
+  entries.sort((a,b)=> (b[1].correct/b[1].total) - (a[1].correct/a[1].total));
+  entries.forEach(([key,v])=>{
+    const pct = Math.round((v.correct/v.total)*100);
+    const row=document.createElement('div'); row.className='skill-bar-row';
+    row.innerHTML = `
+      <div class="skill-bar-head"><span>${SKILLS[key].name}</span><span>${v.correct}/${v.total} (${pct}%)</span></div>
+      <div class="skill-bar-track"><div class="skill-bar-fill" style="width:${pct}%; background:${SKILLS[key].color}"></div></div>`;
+    wrap.appendChild(row);
+  });
+}
+
+function renderRecommendations(pct){
+  const list=$("#recoList"); list.innerHTML='';
+  const entries = Object.entries(state.skillStats).filter(([,v])=>v.total>0)
+    .map(([k,v])=>({key:k, pct:v.correct/v.total}));
+  entries.sort((a,b)=>a.pct-b.pct);
+  const weakest = entries.slice(0,3);
+  const strongest = entries.slice(-2).reverse();
+
+  const recoMap = {
+    comm:"مارس الاستماع الفعّال يومياً: أعد صياغة ما يقوله محدثك قبل الرد.",
+    eq:"خصص دقيقة يومياً لتسمية مشاعرك بدقة قبل التفاعل مع الآخرين.",
+    time:"جرّب تقنية 'أكل الضفدع أولاً': ابدأ يومك بأهم مهمة قبل أي شيء آخر.",
+    solve:"عند مواجهة مشكلة، اكتب 3 أسباب محتملة قبل اقتراح أي حل.",
+    critic:"تدرّب على التحقق من مصدرين مستقلين قبل تصديق أي معلومة مهمة.",
+    create:"خصص 10 دقائق أسبوعياً للعصف الذهني الحر دون نقد أي فكرة.",
+    decide:"استخدم مصفوفة قرار بسيطة (معايير × أوزان) لقراراتك المهمة القادمة.",
+    team:"بادر بطرح سؤال 'كيف يمكنني مساعدة الفريق؟' في اجتماعك القادم.",
+    lead:"مارس تفويض مهمة صغيرة هذا الأسبوع مع توضيح الهدف والثقة بالمنفذ.",
+    adapt:"عند مواجهة تغيير، اسأل نفسك 'ما الفرصة هنا؟' قبل مقاومته.",
+    stress:"جرّب تمرين التنفس 4-7-8 عند الشعور بالضغط الحاد.",
+    conf:"دوّن 3 إنجازات صغيرة أسبوعياً لبناء رصيد ثقة موثّق.",
+    resil:"بعد أي انتكاسة، اكتب درساً واحداً تعلمته منها خلال 24 ساعة.",
+    goals:"أعد صياغة هدف واحد لديك بمعيار SMART هذا الأسبوع.",
+    plan:"قسّم أكبر هدف لديك إلى 3 مراحل زمنية واضحة.",
+    motiv:"اربط مهمتك القادمة بسبب شخصي عميق يمنحها معنى.",
+    respons:"عند أي خطأ قادم، مارس جملة 'أنا مسؤول، وإليك خطة التصحيح'.",
+    prior:"في نهاية كل يوم، رتّب مهام الغد الثلاث الأهم قبل النوم.",
+  };
+
+  weakest.forEach(item=>{
+    const el=document.createElement('div'); el.className='reco-item';
+    el.innerHTML=`<span class="ic">🎯</span><div><b>${SKILLS[item.key].name}:</b> ${recoMap[item.key]}</div>`;
+    list.appendChild(el);
+  });
+  strongest.forEach(item=>{
+    const el=document.createElement('div'); el.className='reco-item';
+    el.innerHTML=`<span class="ic">✨</span><div><b>${SKILLS[item.key].name}</b> نقطة قوة واضحة لديك — استثمرها لدعم زملائك ومشاركة خبرتك.</div>`;
+    list.appendChild(el);
+  });
+  if(pct<50){
+    const el=document.createElement('div'); el.className='reco-item';
+    el.innerHTML=`<span class="ic">🔁</span><div>ننصح بإعادة اللعب بعد مراجعة التفسيرات لتعزيز الفهم وتحسين النتيجة تدريجياً.</div>`;
+    list.appendChild(el);
+  }
+}
+
+/* ============================================================
+   لوحة الصدارة المحلية (localStorage)
+   ============================================================ */
+function saveAndRenderLeaderboard(pct){
+  const key='lsg_leaderboard';
+  let board = JSON.parse(localStorage.getItem(key) || "[]");
+  const entry = { score:state.score, pct, difficulty:state.difficulty, date:new Date().toLocaleDateString('ar-EG') };
+  board.push(entry);
+  board.sort((a,b)=>b.score-a.score);
+  board = board.slice(0,10);
+  localStorage.setItem(key, JSON.stringify(board));
+
+  const list=$("#lbList"); list.innerHTML='';
+  const diffLabel={easy:"سهل",medium:"متوسط",hard:"صعب"};
+  board.forEach((e,i)=>{
+    const row=document.createElement('div'); row.className='lb-row' + (e===entry?' me':'');
+    row.innerHTML = `<span class="lb-rank">${i+1}</span><span style="flex:1">نقاط: ${e.score} — نجاح ${e.pct}% (${diffLabel[e.difficulty]})</span><span style="color:var(--text-dim);font-size:11px">${e.date}</span>`;
+    list.appendChild(row);
+  });
+}
+
+/* ============================================================
+   إعادة اللعب
+   ============================================================ */
+$("#btnRestart").addEventListener('click', ()=>{
+  soundClick();
+  showScreen('screen-difficulty');
+});
+
+/* ============================================================
+   تهيئة أولية
+   ============================================================ */
+initDarkMode();
+</script>
+</body>
+</html>
